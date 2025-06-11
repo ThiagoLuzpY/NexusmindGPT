@@ -1,0 +1,12 @@
+pandas
+numpy
+scikit-learn
+pandas-profiling
+plotly
+streamlit
+sqlalchemy
+openai
+reportlab
+pdfkit
+fuzzywuzzy
+python-dotenv
