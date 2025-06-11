@@ -1,19 +1,36 @@
+# Ambiente virtual
+venv/
+.env
+.env.*
+
+# Arquivos de IDE
+.vscode/
+.idea/
+*.code-workspace
+
 # Python
 __pycache__/
 *.py[cod]
-*.egg-info/
-dist/
-build/
-.venv/
-env/
-venv/
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+*.log
 
-# PyCharm
-.idea/
+# Jupyter/Notebooks
+.ipynb_checkpoints/
 
-# Data
-/data/*
-/reports/*
+# Arquivos de dados
+data/
+reports/
+*.xlsx
+*.csv
+*.json
+*.xls
 
-# Env
-.env
+# PDF e documentos
+*.pdf
+
+# Gerado pela IA
+*.tmp
+*.bak
