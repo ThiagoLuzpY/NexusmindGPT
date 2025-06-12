@@ -1,0 +1,69 @@
+# src/run_batch_analysis.py
+"""
+Executa análise em lote de múltiplas planilhas para um mesmo cliente 💼
+Permite o cruzamento e raciocínio entre datasets via orquestração.
+"""
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+import sys
+
+# Adiciona a pasta src ao sys.path
+sys.path.append(str(Path(__file__).resolve().parent))
+
+from orchestration.multi_planilha_engine import cruzar_dataframes
+from agents.agent_loop import ciclo_agent_nexus
+from db.cliente_context import buscar_contexto_cliente
+from core.insights import generate_insights_summary
+from etl.extractor import extract_data
+from etl.transformer import clean_data
+
+
+
+# 🔐 Carrega variáveis de ambiente
+load_dotenv()
+
+def run_batch(file_paths: list[str], id_cliente: int = 1):
+    print("📂 Iniciando análise em lote...")
+
+    # Validação inicial
+    if not file_paths:
+        print("⚠️ Nenhum arquivo fornecido.")
+        return
+
+    # 🔍 Busca o contexto do cliente
+    contexto_cliente = buscar_contexto_cliente(id_cliente)
+
+    # 🧠 Etapa 1 – Carregar e limpar os dados
+    dfs = []
+    for file_path in file_paths:
+        path_obj = Path(file_path)
+        print(f"📥 Processando: {path_obj.name}")
+        df = extract_data(path_obj)
+        df_cleaned = clean_data(df)
+        dfs.append(df_cleaned)
+
+    # 🔁 Etapa 2 – Cruzamento e integração entre arquivos
+    df_integrado = cruzar_dataframes(dfs)
+    print(f"🔗 Dados integrados: {df_integrado.shape[0]} linhas x {df_integrado.shape[1]} colunas")
+
+    # 🧠 Etapa 3 – Geração de insights
+    insights = generate_insights_summary(df_integrado)
+
+    # 🤖 Etapa 4 – Ciclo de raciocínio inteligente com memória
+    resposta_final = ciclo_agent_nexus(insights, df_integrado, contexto_cliente, id_cliente)
+
+    print("✅ Análise em lote concluída.")
+    return resposta_final
+
+
+if __name__ == "__main__":
+    # 🔍 Lista de arquivos para análise em lote (substitua pelos seus caminhos)
+    arquivos = [
+        "C:/Users/thiago/Downloads/Base Rio - Março de 2025.xlsx",
+        "C:/Users/thiago/Downloads/Base Rio - Abril de 2025.xlsx",
+        "C:/Users/thiago/Downloads/Base Rio - Maio de 2025.xlsx"
+    ]
+
+    run_batch(arquivos, id_cliente=1)

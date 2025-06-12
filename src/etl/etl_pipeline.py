@@ -18,9 +18,10 @@ from core.report_generator import (
 )
 
 from ai.generative_api import generate_summary
+from db.cliente_context import buscar_contexto_cliente  # 🔗 Integração com contexto
+from agents.agent_loop import ciclo_agent_nexus          # 🧠 Integra agente IA
 
-
-def run_etl_pipeline(file_path: str):
+def run_etl_pipeline(file_path: str, id_cliente: int = 1):
     """
     Executa o pipeline ETL completo:
     1️⃣ Extração
@@ -28,7 +29,7 @@ def run_etl_pipeline(file_path: str):
     3️⃣ Persistência no banco
     4️⃣ Geração de insights
     5️⃣ Exportação de relatórios
-    6️⃣ Sumário inteligente via IA generativa
+    6️⃣ Sumário inteligente via IA generativa com contexto do cliente
     """
     file_path = Path(file_path)
     print(f"➡️ Iniciando extração de {file_path.name}...")
@@ -56,10 +57,11 @@ def run_etl_pipeline(file_path: str):
     export_to_pdf(summary_text, "reports/relatorio.pdf")
     print("📊 Relatórios (Excel e PDF) gerados com sucesso!")
 
-    # 6️⃣ Sumário com IA generativa (com amostragem controlada)
-    table_preview = df_cleaned.sample(5, random_state=42).to_string(index=False)
-    summary = generate_summary(insights, table_preview)
-    print("🧠 Sumário gerado pela IA:")
+    # 6️⃣ IA generativa com raciocínio inteligente
+    contexto_cliente = buscar_contexto_cliente(id_cliente)
+    summary = ciclo_agent_nexus(insights, df_cleaned, contexto_cliente, id_cliente)
+
+    print("🧠 Sumário gerado pelo agente inteligente:")
     print(summary)
 
     return insights

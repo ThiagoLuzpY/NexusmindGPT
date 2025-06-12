@@ -6,25 +6,36 @@ Compatível com OpenAI >= 1.0.0
 from openai import OpenAI
 from config.settings import settings
 from ai.prompt_templates import summary_prompt
+from memory.memory_manager import buscar_resumos_anteriores
 
 # Instancia o novo client OpenAI
 client = OpenAI(api_key=settings.openai_api_key)
 
 # ⚙️ MODELO E LIMITES
-GPT_MODEL = "gpt-3.5-turbo"  # 🔄 ou "gpt-4" se quiser mais qualidade
-MAX_TOKENS_ALLOWED = 5000    # 💳 Limite total de tokens por sessão
+GPT_MODEL = "gpt-4"  # 🔄 ou "gpt-4" se quiser mais qualidade
+MAX_TOKENS_ALLOWED = 8000    # 💳 Limite total de tokens por sessão
 TOKENS_USADOS = 0            # Tokens consumidos nesta execução
 
 
-def generate_summary(insights: dict, table_preview: str) -> str:
+def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict) -> str:
+    """
+    Gera sumário dinâmico com base nos insights, visualização da tabela e perfil do cliente.
+    Inclui fallback de memória se usado isoladamente (sem agent_loop).
+    """
     global TOKENS_USADOS
 
-    if not insights or not table_preview:
+    if not insights or not table_preview or not contexto_cliente:
         return "⚠️ Dados insuficientes para geração de sumário."
 
-    prompt = summary_prompt(insights, table_preview)
+    # 🧠 Fallback: adiciona últimos resumos se não tiver sido passado pelo agent
+    if "historico_resumos" not in contexto_cliente:
+        id_cliente = contexto_cliente.get("id_cliente", 1)
+        contexto_cliente["historico_resumos"] = buscar_resumos_anteriores(id_cliente, limite=3)
 
-    max_tokens_por_chamada = min(400, MAX_TOKENS_ALLOWED - TOKENS_USADOS)
+    prompt = summary_prompt(insights, table_preview, contexto_cliente)
+
+    prompt_tokens_estimado = len(prompt) // 4  # Estima grosso modo 1 token ≈ 4 chars
+    max_tokens_por_chamada = min(MAX_TOKENS_ALLOWED - prompt_tokens_estimado, 4096)
 
     if max_tokens_por_chamada <= 0:
         return "⚠️ Limite de tokens atingido para esta sessão. Testes encerrados."
@@ -44,3 +55,40 @@ def generate_summary(insights: dict, table_preview: str) -> str:
     except Exception as e:
         print(f"❌ Erro ao gerar sumário: {e}")
         return "❌ Falha ao conectar com a IA."
+
+def inferir_mapeamento_colunas(nomes_colunas: list[str], alvos: list[str]) -> dict:
+    """
+    Usa IA generativa para mapear colunas do DataFrame para funções conhecidas (ex: ticket, cliente, qtd, valor).
+    """
+    system_msg = (
+        "Você é um analisador de schema de dados. Sua função é analisar uma lista de nomes de colunas e "
+        "mapear para categorias padrão: 'ticket_medio', 'quantidade', 'cliente_id', 'valor_total'. "
+        "Responda apenas com um dicionário JSON. Use heurísticas sem depender do nome exato."
+    )
+
+    user_msg = f"""
+Colunas disponíveis:
+{nomes_colunas}
+
+Desejados:
+{alvos}
+
+Retorne um dicionário onde a chave é o alvo e o valor é a coluna correspondente mais compatível.
+    """
+
+    try:
+        response = client.chat.completions.create(
+            model=GPT_MODEL,
+            messages=[
+                {"role": "system", "content": system_msg},
+                {"role": "user", "content": user_msg}
+            ],
+            temperature=0.2,
+            max_tokens=800
+        )
+        import json
+        resultado = response.choices[0].message.content.strip()
+        return json.loads(resultado)
+    except Exception as e:
+        print(f"⚠️ Erro ao inferir colunas com IA: {e}")
+        return {}

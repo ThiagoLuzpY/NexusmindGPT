@@ -1,12 +1,23 @@
-pandas
-numpy
-scikit-learn
-pandas-profiling
-plotly
-streamlit
-sqlalchemy
-openai
-reportlab
-pdfkit
-fuzzywuzzy
-python-dotenv
+# Data Science & ETL
+pandas>=2.2.2
+numpy>=1.26.4
+scikit-learn>=1.4.2
+fuzzywuzzy>=0.18.0
+
+# Visualização e relatórios
+plotly>=5.20.0
+streamlit>=1.35.0
+pandas-profiling>=3.6.6
+pdfkit>=1.0.0
+reportlab>=5.2.0
+
+# IA & LLMs
+openai>=1.18.0
+
+# Backend & DB
+sqlalchemy>=2.0.29
+python-dotenv>=1.0.1
+
+# Utilitários e compatibilidade
+tqdm>=4.66.4
+pydantic-settings>=2.2.1

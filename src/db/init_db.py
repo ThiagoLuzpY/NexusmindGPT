@@ -1,0 +1,41 @@
+import sqlite3
+from config.settings import settings
+
+DB_PATH = settings.db_path
+
+
+def inicializar_banco():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS clientes (
+        id_cliente INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome_empresa TEXT NOT NULL,
+        setor TEXT,
+        objetivo_negocio TEXT,
+        perfil_dados TEXT,
+        historico_estrategico TEXT,
+        preferencia_output TEXT,
+        idioma_preferido TEXT DEFAULT 'pt-br',
+        data_cadastro DATE DEFAULT CURRENT_DATE,
+        ativo BOOLEAN DEFAULT 1
+    );
+    """)
+
+    # Também crie a tabela respostas_anteriores aqui, se não fez:
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS respostas_anteriores (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_cliente INTEGER NOT NULL,
+        resumo TEXT NOT NULL,
+        data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
+    conn.commit()
+    conn.close()
+    print("✅ Banco de dados inicializado com sucesso.")
+
+if __name__ == "__main__":
+    inicializar_banco()
