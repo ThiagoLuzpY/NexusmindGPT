@@ -3,7 +3,6 @@ from config.settings import settings
 
 DB_PATH = settings.db_path
 
-
 def inicializar_banco():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -23,13 +22,24 @@ def inicializar_banco():
     );
     """)
 
-    # Também crie a tabela respostas_anteriores aqui, se não fez:
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS respostas_anteriores (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         id_cliente INTEGER NOT NULL,
         resumo TEXT NOT NULL,
         data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
+    # ✅ NOVA TABELA log_decisoes:
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS log_decisoes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cliente_id INTEGER NOT NULL,
+        insight_gerado TEXT NOT NULL,
+        decisao_tomada TEXT NOT NULL,
+        data_decisao DATE DEFAULT CURRENT_DATE,
+        FOREIGN KEY(cliente_id) REFERENCES clientes(id_cliente)
     );
     """)
 

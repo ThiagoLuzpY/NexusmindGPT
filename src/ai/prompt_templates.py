@@ -37,12 +37,10 @@ Sua missão é gerar um **sumário executivo de alto impacto**, fornecendo anál
 ---
 
 A análise deve considerar **correlação cruzada** entre colunas como:
-- `COD_CLIENTE`
-- `NOME FANTASIA`
-- `CIDADE`
-- `FAMILIA`
-- `QTDE_VENDIDA`
-- `Total Vendas`
+- COD_CLIENTE, NOME FANTASIA, CIDADE, FAMILIA, QTDE_VENDIDA, Total Vendas
+
+Dê preferência a chave única COD_CLIENTE como chave principal entre as planilhas.
+
 
 Sempre que possível, **detectar múltiplas chaves de relacionamento implícitas**, mesmo que os nomes variem. Corrija variações ortográficas ou inconsistências automaticamente.
 
@@ -108,3 +106,17 @@ Estime o **ticket médio** com base no volume e projeção de dias úteis. Use i
 - Nunca omita uma resposta. Caso falte dados, informe a limitação mas proponha um caminho alternativo.
 - Seja conciso, executivo e inteligente. Traduza dados em ações e decisões.
 """
+
+def gerar_prompt_json(insights, contexto):
+    prompt = {
+        "contexto": contexto,
+        "insights": insights,
+        "acoes_estrategicas": [
+            {"acao": "Reduzir promoções no produto X", "justificativa": "Baixa margem detectada"},
+            {"acao": "Investir no estado Y", "justificativa": "Alta taxa de crescimento recente"}
+        ],
+        "gatilhos_automaticos": [
+            {"gatilho": "ticket médio < 10%", "acao": "Enviar alerta Slack imediatamente"}
+        ]
+    }
+    return prompt

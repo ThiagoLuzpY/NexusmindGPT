@@ -34,8 +34,20 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict)
 
     prompt = summary_prompt(insights, table_preview, contexto_cliente)
 
-    prompt_tokens_estimado = len(prompt) // 4  # Estima grosso modo 1 token ≈ 4 chars
-    max_tokens_por_chamada = min(MAX_TOKENS_ALLOWED - prompt_tokens_estimado, 4096)
+    import tiktoken
+
+    def estimate_tokens(text: str, model: str = "gpt-4") -> int:
+        try:
+            enc = tiktoken.encoding_for_model(model)
+        except:
+            enc = tiktoken.get_encoding("cl100k_base")
+        return len(enc.encode(text))
+
+    prompt_tokens_estimado = estimate_tokens(prompt, model=GPT_MODEL)
+    max_tokens_por_chamada = MAX_TOKENS_ALLOWED - prompt_tokens_estimado - 200  # 🛡️ 200 de folga
+
+    if max_tokens_por_chamada <= 0:
+        return "⚠️ O prompt ultrapassou o limite de tokens do modelo. Simplifique os dados ou resuma o contexto."
 
     if max_tokens_por_chamada <= 0:
         return "⚠️ Limite de tokens atingido para esta sessão. Testes encerrados."

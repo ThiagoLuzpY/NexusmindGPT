@@ -12,13 +12,14 @@ from triggers.trigger_engine import detectar_gatilhos
 from simulation.simulator import simular_impacto_ticket, simular_perda_clientes
 import time
 import numpy as np
+from db.log_decisoes import registrar_decisao
 
 
 def formatar_resultado(d: dict) -> dict:
     return {k: float(v) if isinstance(v, (np.float64, np.float32)) else v for k, v in d.items()}
 
 
-def ciclo_agent_nexus(insights: dict, df, contexto_cliente: dict, id_cliente: int):
+def ciclo_agent_nexus(insights: dict, df, table_preview: str, contexto_cliente: dict, id_cliente: int):
     """
     Executa um ciclo de pensamento com base em histórico, dados atuais e objetivo do cliente.
     """
@@ -30,7 +31,6 @@ def ciclo_agent_nexus(insights: dict, df, contexto_cliente: dict, id_cliente: in
     contexto_cliente["historico_resumos"] = historico
 
     # 2️⃣ Pensar: gerar resposta baseada no contexto
-    table_preview = df.sample(min(len(df), 5), random_state=42).to_string(index=False)
     print("🤔 Analisando histórico + dados recentes...")
     resposta_gerada = generate_summary(insights, table_preview, contexto_cliente)
 
@@ -44,7 +44,7 @@ def ciclo_agent_nexus(insights: dict, df, contexto_cliente: dict, id_cliente: in
     salvar_resposta(id_cliente, resposta_gerada)
 
     # 5️⃣ Detectar gatilhos acionáveis
-    gatilhos = detectar_gatilhos(df)
+    gatilhos = detectar_gatilhos(df)  # ✅ correto
     if gatilhos:
         print("🎯 Gatilhos detectados:")
         for g in gatilhos:
@@ -52,28 +52,14 @@ def ciclo_agent_nexus(insights: dict, df, contexto_cliente: dict, id_cliente: in
     else:
         print("✅ Nenhum gatilho crítico identificado.")
 
-    # 6️⃣ Simulações estratégicas com detecção dinâmica
+    # 6️⃣ Simulações estratégicas com detecção dinâmica (não utilizável diretamente com preview markdown)
     print("\n🔮 Simulações estratégicas:")
+    print("⚠️ Simulações desativadas no modo resumo (table_preview)")
 
-    mapeamento = inferir_mapeamento_colunas(
-        df.columns.tolist(),
-        ["ticket_medio", "quantidade", "cliente_id", "valor_total"]
-    )
+    # 7️⃣ Registro automático na tabela de decisões
+    insight_gerado = resposta_gerada
+    decisao_tomada = "Cliente confirmou leitura dos insights. Aguardando ação específica."  # Customize futuramente
 
-    # 🧮 Simular aumento de ticket médio
-    if mapeamento.get("ticket_medio") and mapeamento.get("quantidade"):
-        sim_ticket = simular_impacto_ticket(df)
-        print("📈 E se o ticket médio aumentasse?")
-        print(formatar_resultado(sim_ticket) if isinstance(sim_ticket, dict) else sim_ticket)
-    else:
-        print("⚠️ Simulação de ticket não executada – colunas não identificadas.")
-
-    # 👥 Simular perda de clientes
-    if mapeamento.get("cliente_id") and mapeamento.get("valor_total"):
-        sim_perda = simular_perda_clientes(df)
-        print("📉 E se perdêssemos 10% dos clientes?")
-        print(formatar_resultado(sim_perda) if isinstance(sim_perda, dict) else sim_perda)
-    else:
-        print("⚠️ Simulação de perda de clientes não executada – colunas não identificadas.")
+    registrar_decisao(id_cliente, insight_gerado, decisao_tomada)
 
     return resposta_gerada
