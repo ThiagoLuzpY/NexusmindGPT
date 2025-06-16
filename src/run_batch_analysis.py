@@ -65,9 +65,10 @@ def run_batch(file_paths: list[str], id_cliente: int = 1):
 if __name__ == "__main__":
     # 🔍 Lista de arquivos para análise em lote (substitua pelos seus caminhos reais)
     arquivos = [
-        "C:/Users/thiago/Downloads/Base Rio - Março de 2025.xlsx",
-        "C:/Users/thiago/Downloads/Base Rio - Abril de 2025.xlsx",
-        "C:/Users/thiago/Downloads/Base Rio - Maio de 2025.xlsx"
+        "C:/Users/thiago/Downloads/Base Marco 2025 completo.xlsx",
+        "C:/Users/thiago/Downloads/Base Abril 2025 completo.xlsx",
+        "C:/Users/thiago/Downloads/Base Maio 2025 completo.xlsx",
+        "C:/Users/thiago/Downloads/Base Junho 2025 parcial.xlsx"
     ]
 
     run_batch(arquivos, id_cliente=1)
