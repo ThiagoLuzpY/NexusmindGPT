@@ -34,3 +34,6 @@ reports/
 # Gerado pela IA
 *.tmp
 *.bak
+
+node_modules/
+frontend/node_modules/
