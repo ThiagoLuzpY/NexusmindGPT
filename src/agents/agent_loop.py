@@ -19,7 +19,7 @@ def formatar_resultado(d: dict) -> dict:
     return {k: float(v) if isinstance(v, (np.float64, np.float32)) else v for k, v in d.items()}
 
 
-def ciclo_agent_nexus(insights: dict, df, table_preview: str, contexto_cliente: dict, id_cliente: int):
+def ciclo_agent_nexus(insights, df, table_preview, contexto_cliente, id_cliente, pergunta_usuario=""):
     """
     Executa um ciclo de pensamento com base em histórico, dados atuais e objetivo do cliente.
     """
@@ -32,7 +32,7 @@ def ciclo_agent_nexus(insights: dict, df, table_preview: str, contexto_cliente: 
 
     # 2️⃣ Pensar: gerar resposta baseada no contexto
     print("🤔 Analisando histórico + dados recentes...")
-    resposta_gerada = generate_summary(insights, table_preview, contexto_cliente)
+    resposta_gerada = generate_summary(insights, table_preview, contexto_cliente, pergunta_usuario)
 
     # 3️⃣ Agir: mostrar resposta
     print("💬 Resposta gerada nesta iteração:")

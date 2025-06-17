@@ -22,7 +22,7 @@ from etl.transformer import clean_data
 # 🔐 Carrega variáveis de ambiente
 load_dotenv()
 
-def run_batch(file_paths: list[str], id_cliente: int = 1):
+def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str = ""):
     print("📂 Iniciando análise em lote...")
 
     # Validação inicial
@@ -53,7 +53,7 @@ def run_batch(file_paths: list[str], id_cliente: int = 1):
     table_preview = df_integrado.head(10).to_markdown(index=False)
 
     # 🧠 Etapa 5 – Ciclo de raciocínio inteligente com IA generativa
-    resposta_final = ciclo_agent_nexus(insights, df_integrado, table_preview, contexto_cliente, id_cliente)
+    resposta_final = ciclo_agent_nexus(insights, df_integrado, table_preview, contexto_cliente, id_cliente, pergunta_usuario)
 
     # 🗃️ Etapa 6 – Registro automático na base de decisões
     registrar_decisao(id_cliente, str(insights), resposta_final)

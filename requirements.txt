@@ -32,12 +32,15 @@ xgboost>=2.0.3
 # ===========================================
 fastapi>=0.111.0
 uvicorn[standard]>=0.30.1
+flask>=3.0.3
+flask-cors>=4.0.1
 sqlalchemy>=2.0.29
 requests>=2.31.0
 python-dotenv>=1.0.1
 pydantic-settings>=2.2.1
+python-multipart>=0.0.9
 
 # ===========================================
-# 🔧 Utilitários e Compatibilidade
+# 🧪 Testes e Utilitários
 # ===========================================
-python-multipart>=0.0.9
+pytest>=8.2.2

@@ -4,7 +4,7 @@ Busca e resume interações anteriores por cliente para contexto inteligente.
 """
 
 import sqlite3
-from config.settings import settings
+from src.config.settings import settings
 
 DB_PATH = settings.db_path
 

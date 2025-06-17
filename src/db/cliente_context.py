@@ -4,7 +4,7 @@ MÃ³dulo de acesso ao contexto personalizado de clientes para IA do NexusMind ðŸ§
 """
 
 import sqlite3
-from config.settings import settings
+from src.config.settings import settings
 
 
 def buscar_contexto_cliente(id_cliente: int) -> dict:

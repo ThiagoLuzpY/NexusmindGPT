@@ -1,8 +1,12 @@
 # src/api/main_api.py
 from fastapi import FastAPI
-from core.insights import gerar_insights_completos
-from db.cliente_context import buscar_contexto_cliente
-from ai.generative_api import generate_summary
+from src.core.insights import gerar_insights_completos
+from src.db.cliente_context import buscar_contexto_cliente
+from src.ai.generative_api import generate_summary
+import sys
+import os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../')))
+
 
 
 app = FastAPI(title="NexusVortex API 🚀")
