@@ -14,13 +14,17 @@ sys.path.append(str(Path(__file__).resolve().parent))
 from orchestration.multi_planilha_engine import cruzar_dataframes
 from agents.agent_loop import ciclo_agent_nexus
 from db.cliente_context import buscar_contexto_cliente
-from db.log_decisoes import registrar_decisao  # ✅ NOVO: logging de decisões
+from db.log_decisoes import registrar_decisao  # ✅ Logging de decisões
 from core.insights import generate_insights_summary
 from etl.extractor import extract_data
 from etl.transformer import clean_data
+from memory.cache import cache  # ✅ Importa o cache global
 
 # 🔐 Carrega variáveis de ambiente
 load_dotenv()
+
+from datetime import datetime
+momento_analise = datetime.now().strftime("%d/%m/%Y %H:%M")
 
 def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str = ""):
     print("📂 Iniciando análise em lote...")
@@ -53,17 +57,33 @@ def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str 
     table_preview = df_integrado.head(10).to_markdown(index=False)
 
     # 🧠 Etapa 5 – Ciclo de raciocínio inteligente com IA generativa
-    resposta_final = ciclo_agent_nexus(insights, df_integrado, table_preview, contexto_cliente, id_cliente, pergunta_usuario)
+    resposta_final = ciclo_agent_nexus(
+        insights,
+        df_integrado,
+        table_preview,
+        contexto_cliente,
+        id_cliente,
+        pergunta_usuario
+    )
 
     # 🗃️ Etapa 6 – Registro automático na base de decisões
     registrar_decisao(id_cliente, str(insights), resposta_final)
+
+    # 💾 Etapa 7 – Salva os dados no cache para perguntas futuras
+    cache[id_cliente] = {
+        "df_integrado": df_integrado,
+        "insights": insights,
+        "table_preview": table_preview,
+        "contexto_cliente": contexto_cliente,
+        "data_analise": momento_analise
+    }
 
     print("✅ Análise em lote concluída.")
     return resposta_final
 
 
 if __name__ == "__main__":
-    # 🔍 Lista de arquivos para análise em lote (substitua pelos seus caminhos reais)
+    # 🔍 Lista de arquivos para análise em lote (exemplo local)
     arquivos = [
         "C:/Users/thiago/Downloads/Base Marco 2025 completo.xlsx",
         "C:/Users/thiago/Downloads/Base Abril 2025 completo.xlsx",

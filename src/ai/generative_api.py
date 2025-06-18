@@ -8,6 +8,7 @@ from src.config.settings import settings
 from src.ai.prompt_templates import summary_prompt
 from src.memory.memory_manager import buscar_resumos_anteriores
 
+
 # Instancia o novo client OpenAI
 client = OpenAI(api_key=settings.openai_api_key)
 
@@ -17,7 +18,7 @@ MAX_TOKENS_ALLOWED = 8000    # 💳 Limite total de tokens por sessão
 TOKENS_USADOS = 0            # Tokens consumidos nesta execução
 
 
-def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict, pergunta_usuario: str = "") -> str:
+def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict, pergunta_usuario: str = "", data_analise: str = "") -> str:
     """
     Gera sumário dinâmico com base nos insights, visualização da tabela e perfil do cliente.
     Inclui fallback de memória se usado isoladamente (sem agent_loop).
@@ -33,7 +34,7 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict,
         contexto_cliente["historico_resumos"] = buscar_resumos_anteriores(id_cliente, limite=3)
 
     # ✅ Agora incluindo a pergunta do usuário no prompt
-    prompt = summary_prompt(insights, table_preview, contexto_cliente, pergunta_usuario)
+    prompt = summary_prompt(insights, table_preview, contexto_cliente, pergunta_usuario, data_analise)
 
     import tiktoken
 
