@@ -4,7 +4,7 @@ Tabela: respostas_anteriores
 """
 
 import sqlite3
-from config.settings import settings
+from src.config.settings import settings
 from datetime import datetime
 
 

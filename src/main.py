@@ -4,8 +4,8 @@ Entry point principal do NexusMind – Motor de Inteligência Dinâmica 🧠
 
 import os
 from dotenv import load_dotenv
-from db.init_db import inicializar_banco        # 🔧 Cria estrutura do banco
-from memory.respostas_anteriores import criar_tabela_respostas  # 🧠 Memória da IA
+from src.db.init_db import inicializar_banco        # 🔧 Cria estrutura do banco
+from src.memory.respostas_anteriores import criar_tabela_respostas  # 🧠 Memória da IA
 
 # Carrega variáveis de ambiente (.env)
 load_dotenv()

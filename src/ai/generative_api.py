@@ -70,11 +70,12 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict,
 
 def inferir_mapeamento_colunas(nomes_colunas: list[str], alvos: list[str]) -> dict:
     """
-    Usa IA generativa para mapear colunas do DataFrame para funções conhecidas (ex: ticket, cliente, qtd, valor).
+    Usa IA generativa para mapear colunas do DataFrame para funções conhecidas.
+    Aplica fallback com heurística caso a IA falhe.
     """
     system_msg = (
         "Você é um analisador de schema de dados. Sua função é analisar uma lista de nomes de colunas e "
-        "mapear para categorias padrão: 'ticket_medio', 'quantidade', 'cliente_id', 'valor_total'. "
+        "mapear para categorias padrão como: 'ticket_medio', 'quantidade', 'cliente_id', 'valor_total', 'produto'. "
         "Responda apenas com um dicionário JSON. Use heurísticas sem depender do nome exato."
     )
 
@@ -100,7 +101,32 @@ Retorne um dicionário onde a chave é o alvo e o valor é a coluna corresponden
         )
         import json
         resultado = response.choices[0].message.content.strip()
-        return json.loads(resultado)
+        mapeado = json.loads(resultado)
     except Exception as e:
         print(f"⚠️ Erro ao inferir colunas com IA: {e}")
-        return {}
+        mapeado = {}
+
+    # Fallback manual se a IA não detectar corretamente
+    nomes_lower = [col.lower() for col in nomes_colunas]
+    fallback_map = {
+        "ticket_medio": ["ticket", "ticket_medio", "valor_medio"],
+        "quantidade": ["qtde", "quantidade", "qtd", "qtd_vendida"],
+        "cliente_id": ["cod_cliente", "cliente", "id_cliente"],
+        "valor_total": ["total", "total_vendas", "vendas", "valor_total"],
+        "produto": ["produto", "nome_produto", "descricao_produto", "produto vendido"]
+    }
+
+    for alvo in alvos:
+        if alvo not in mapeado or not mapeado[alvo]:
+            for padrao in fallback_map.get(alvo, []):
+                for col in nomes_colunas:
+                    if padrao in col.lower():
+                        mapeado[alvo] = col
+                        break
+                if alvo in mapeado:
+                    break
+
+    print("🧩 Mapeamento final de colunas:", mapeado)
+    print("📋 Colunas disponíveis:", nomes_colunas)
+    return mapeado
+

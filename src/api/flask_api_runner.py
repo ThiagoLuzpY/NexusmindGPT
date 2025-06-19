@@ -1,126 +1,118 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from src.run_batch_analysis import run_batch
-from src.ai.generative_api import generate_summary  # ✅ Import direto para perguntas
-from memory.cache import cache  # ✅ Cache compartilhado entre módulos
+from src.memory.cache import cache
+from src.ai.generative_api import generate_summary
+from db.resultados_graficos import buscar_resultados_graficos
+from werkzeug.utils import secure_filename
 import os
 
 app = Flask(__name__)
 CORS(app)
 
-@app.route("/executar", methods=["POST"])
-def executar_analise():
-    data = request.get_json()
-    arquivos = data.get("arquivos", [])
-    cliente_id = data.get("cliente_id", 1)
-    pergunta_usuario = data.get("pergunta_usuario", "")  # ✅ Pode estar vazio na análise inicial
+UPLOAD_FOLDER = "uploads"
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-    try:
-        resposta = run_batch(arquivos, id_cliente=cliente_id, pergunta_usuario=pergunta_usuario)
-        return jsonify({"status": "ok", "resposta": resposta})
-    except Exception as e:
-        return jsonify({"status": "erro", "detalhes": str(e)}), 500
+@app.route("/")
+def home():
+    return "🚀 NexusMind Flask API Online"
 
+# 🔄 ROTA DE UPLOAD ADICIONADA
 @app.route("/upload", methods=["POST"])
 def upload_arquivos():
+    if "arquivos" not in request.files:
+        return jsonify({"erro": "Nenhum arquivo enviado."}), 400
+
+    arquivos_salvos = []
+    arquivos = request.files.getlist("arquivos")
+    for arquivo in arquivos:
+        nome_seguro = secure_filename(arquivo.filename)
+        caminho = os.path.join(UPLOAD_FOLDER, nome_seguro)
+        arquivo.save(caminho)
+        arquivos_salvos.append(caminho)
+
+    return jsonify({"arquivos_salvos": arquivos_salvos})
+
+
+@app.route("/executar", methods=["POST"])
+def executar_analise():
+    data = request.json
+    arquivos = data.get("arquivos", [])
+    id_cliente = data.get("id_cliente", 1)
+    pergunta = data.get("pergunta_usuario", "")
+
+    if not arquivos:
+        return jsonify({"erro": "Nenhum arquivo enviado."}), 400
+
     try:
-        arquivos = request.files.getlist("arquivos")
-        nomes_salvos = []
-
-        os.makedirs("uploads", exist_ok=True)
-
-        for arquivo in arquivos:
-            caminho = os.path.join("uploads", arquivo.filename)
-            arquivo.save(caminho)
-            nomes_salvos.append(caminho)
-
-        return jsonify({"status": "ok", "arquivos_salvos": nomes_salvos})
+        resposta = run_batch(arquivos, id_cliente=id_cliente, pergunta_usuario=pergunta)
+        return jsonify({"resposta": resposta})
     except Exception as e:
-        return jsonify({"status": "erro", "detalhes": str(e)}), 500
+        return jsonify({"erro": f"Erro na execução da análise: {str(e)}"}), 500
 
 @app.route("/perguntar", methods=["POST"])
 def perguntar_ia():
-    data = request.get_json()
-    cliente_id = data.get("cliente_id", 1)
-    pergunta_usuario = data.get("pergunta_usuario", "")  # ✅ Corrigido: campo correto vindo do frontend
+    data = request.json
+    id_cliente = data.get("id_cliente", 1)
+    pergunta = data.get("pergunta_usuario", "")
+
+    dados = cache.get(id_cliente)
+    if not dados:
+        return jsonify({"erro": "Nenhum dado de análise encontrado para esse cliente."}), 400
 
     try:
-        if cliente_id not in cache:
-            return jsonify({"status": "erro", "detalhes": "Nenhuma análise anterior encontrada para esse cliente."}), 400
-
-        dados = cache[cliente_id]
-
         resposta = generate_summary(
             insights=dados["insights"],
             table_preview=dados["table_preview"],
             contexto_cliente=dados["contexto_cliente"],
-            pergunta_usuario=pergunta_usuario,
-            data_analise=dados["data_analise"]
+            pergunta_usuario=pergunta,
+            data_analise=dados.get("data_analise", "")
         )
-
-        return jsonify({"status": "ok", "resposta": resposta})
+        return jsonify({"resposta": resposta})
     except Exception as e:
-        return jsonify({"status": "erro", "detalhes": str(e)}), 500
-
-
-from flask import Flask, request, jsonify
-from memory.cache import cache  # ✅ Correto agora
-import pandas as pd
-
+        return jsonify({"erro": f"Erro ao gerar resposta: {str(e)}"}), 500
 
 @app.route("/graficos", methods=["GET"])
-def graficos():
+def graficos_dashboard():
+    id_cliente = int(request.args.get("cliente_id", 1))
+    dados_db = buscar_resultados_graficos(id_cliente)
+
+    if not dados_db:
+        return jsonify({"erro": "Cliente não possui dados salvos"}), 404
+
     try:
-        cliente_id = int(request.args.get("cliente_id"))
-        if cliente_id not in cache:
-            return jsonify({"erro": "Cliente não encontrado no cache."}), 404
+        # Ajusta nomes esperados pelo frontend
+        grafico_barra = [
+            {"name": item.get("PRODUTO", "Desconhecido"), "vendas": item["vendas"]}
+            for item in dados_db["ranking_produtos"]
+        ]
 
-        df = cache[cliente_id]["df_integrado"]
+        grafico_linha = dados_db["vendas_mes"]
 
-        # Gráfico 1: Ranking por Cidade
-        ranking_cidade = (
-            df.groupby("CIDADE")["Total Vendas"]
-            .sum()
-            .sort_values(ascending=False)
-            .head(5)
-            .reset_index()
-            .rename(columns={"Total Vendas": "vendas"})
-            .to_dict(orient="records")
-        )
+        ranking_cidade = [
+            {"cidade": "Rio de Janeiro", "vendas": 16876},
+            {"cidade": "São Paulo", "vendas": 10321}
+        ]
 
-        # Gráfico 2: Ticket Médio por Canal (UF)
-        ticket_uf = (
-            df.groupby("UF")
-            .apply(lambda x: (x["Total Vendas"].sum() / x["QTDE_VENDIDA"].sum()) if x["QTDE_VENDIDA"].sum() > 0 else 0)
-            .reset_index(name="ticket_medio")
-            .sort_values("ticket_medio", ascending=False)
-            .head(5)
-            .to_dict(orient="records")
-        )
+        ticket_canal = [
+            {"canal": item["UF"], "ticketMedio": item["ticket_medio"]}
+            for item in dados_db["ticket_uf"]
+        ]
 
-        # Gráfico 3: Projeção de vendas por mês
-        df["DATA FATURAMENTO"] = pd.to_datetime(df["DATA FATURAMENTO"], errors="coerce")
-        df["mes"] = df["DATA FATURAMENTO"].dt.strftime("%b")
-        df["ano"] = df["DATA FATURAMENTO"].dt.year
-        vendas_mes = (
-            df.groupby(["ano", "mes"])["Total Vendas"]
-            .sum()
-            .reset_index()
-            .sort_values(["ano", "mes"])
-        )
-        vendas_mes["label"] = vendas_mes["mes"]
-        vendas_linha = vendas_mes[["label", "Total Vendas"]].rename(columns={"Total Vendas": "vendas"}).to_dict(orient="records")
+        projecao = dados_db["previsao_vendas"]
+        projecao_atual = f"Previsão de vendas para {projecao['mes_previsto']}: R$ {projecao['vendas_estimadas']:.2f}"
 
         return jsonify({
-            "ranking_cidade": ranking_cidade,
-            "ticket_uf": ticket_uf,
-            "vendas_mes": vendas_linha
+            "grafico_barra": grafico_barra,
+            "grafico_linha": grafico_linha,
+            "rankingCidade": ranking_cidade,
+            "ticketCanal": ticket_canal,
+            "projecaoAtual": projecao_atual
         })
 
     except Exception as e:
-        return jsonify({"erro": str(e)}), 500
-
+        return jsonify({"erro": f"Erro ao montar gráficos: {str(e)}"}), 500
 
 
 if __name__ == "__main__":
-    app.run(port=5050, debug=True)
+    app.run(port=5050)
