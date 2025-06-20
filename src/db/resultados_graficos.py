@@ -34,8 +34,8 @@ def buscar_resultados_graficos(id_cliente: int):
         cursor.execute("""
             SELECT ranking_produtos, ticket_uf, vendas_mes, previsao_vendas, data_analise
             FROM resultados_graficos
-            WHERE cliente_id = ?
-            ORDER BY atualizado_em DESC
+            WHERE id_cliente = ?
+            ORDER BY data_analise DESC
             LIMIT 1
         """, (id_cliente,))
 

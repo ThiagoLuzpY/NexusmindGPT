@@ -2,8 +2,13 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from src.run_batch_analysis import run_batch
 from src.memory.cache import cache
+from src.memory.memory_manager import buscar_resumos_anteriores
+from src.etl.extractor import extract_data
+from src.etl.etl_pipeline import clean_data
+from src.core.insights import gerar_insights_completos
 from src.ai.generative_api import generate_summary
-from db.resultados_graficos import buscar_resultados_graficos
+import pandas as pd
+from src.db.resultados_graficos import buscar_resultados_graficos
 from werkzeug.utils import secure_filename
 import os
 
@@ -50,27 +55,62 @@ def executar_analise():
     except Exception as e:
         return jsonify({"erro": f"Erro na execução da análise: {str(e)}"}), 500
 
+#
 @app.route("/perguntar", methods=["POST"])
 def perguntar_ia():
-    data = request.json
-    id_cliente = data.get("id_cliente", 1)
-    pergunta = data.get("pergunta_usuario", "")
+    from src.agents.agent_loop import ciclo_agent_nexus
+    from src.memory.memory_manager import buscar_resumos_anteriores
+    from src.db.log_decisoes import registrar_decisao
+    from src.ai.generative_api import generate_summary
 
-    dados = cache.get(id_cliente)
-    if not dados:
-        return jsonify({"erro": "Nenhum dado de análise encontrado para esse cliente."}), 400
+    data = request.get_json()
+    cliente_id = data.get("cliente_id", 1)
+    pergunta_usuario = data.get("pergunta_usuario", "")
 
     try:
-        resposta = generate_summary(
-            insights=dados["insights"],
-            table_preview=dados["table_preview"],
-            contexto_cliente=dados["contexto_cliente"],
-            pergunta_usuario=pergunta,
-            data_analise=dados.get("data_analise", "")
-        )
-        return jsonify({"resposta": resposta})
+        dados = cache.get(cliente_id)
+
+        if dados:
+            resposta_final = ciclo_agent_nexus(
+                insights=dados["insights"],
+                df=dados["df_integrado"],
+                table_preview=dados["table_preview"],
+                contexto_cliente=dados["contexto_cliente"],
+                id_cliente=cliente_id,
+                pergunta_usuario=pergunta_usuario
+            )
+
+            registrar_decisao(cliente_id, str(dados["insights"]), resposta_final)
+
+        else:
+            # Fallback simplificado apenas com resumos (sem dados estruturados)
+            historico = buscar_resumos_anteriores(cliente_id)
+            if not historico:
+                raise ValueError("Nenhuma análise anterior encontrada no cache ou no histórico.")
+
+            contexto_fallback = {
+                "resumo_recente": historico[-1] if isinstance(historico, list) else historico,
+                "nome_empresa": "Cliente desconhecido",
+                "objetivos_negocio": "Não especificados (fallback)",
+                "setor": "Desconhecido"
+            }
+
+            resposta_final = generate_summary(
+                insights={"nota": "⚠️ Sem dados atuais, usando apenas histórico textual."},
+                table_preview="Dados indisponíveis.",
+                contexto_cliente=contexto_fallback,
+                pergunta_usuario=pergunta_usuario
+            )
+
+        return jsonify({"status": "ok", "resposta": resposta_final})
+
     except Exception as e:
-        return jsonify({"erro": f"Erro ao gerar resposta: {str(e)}"}), 500
+        import traceback
+        print("🔴 ERRO /perguntar:\n", traceback.format_exc())
+        return jsonify({"status": "erro", "detalhes": str(e)}), 500
+
+
+
 
 @app.route("/graficos", methods=["GET"])
 def graficos_dashboard():
