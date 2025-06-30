@@ -37,11 +37,11 @@ def inicializar_banco():
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS log_decisoes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        cliente_id INTEGER NOT NULL,
+        id_cliente INTEGER NOT NULL,
         insight_gerado TEXT NOT NULL,
         decisao_tomada TEXT NOT NULL,
         data_decisao DATE DEFAULT CURRENT_DATE,
-        FOREIGN KEY(cliente_id) REFERENCES clientes(id_cliente)
+        FOREIGN KEY(id_cliente) REFERENCES clientes(id_cliente)
     );
     """)
 

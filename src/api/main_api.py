@@ -11,9 +11,9 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'
 
 app = FastAPI(title="NexusVortex API 🚀")
 
-@app.get("/insights/{cliente_id}")
-def obter_insights(cliente_id: int):
-    contexto_cliente = buscar_contexto_cliente(cliente_id)
+@app.get("/insights/{id_cliente}")
+def obter_insights(id_cliente: int):
+    contexto_cliente = buscar_contexto_cliente(id_cliente)
     insights_json = gerar_insights_completos(contexto_cliente)
     return insights_json
 

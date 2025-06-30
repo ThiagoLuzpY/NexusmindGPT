@@ -8,7 +8,6 @@ from src.config.settings import settings
 from src.ai.prompt_templates import summary_prompt
 from src.memory.memory_manager import buscar_resumos_anteriores
 
-
 # Instancia o novo client OpenAI
 client = OpenAI(api_key=settings.openai_api_key)
 
@@ -28,16 +27,13 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict,
     if not insights or not table_preview or not contexto_cliente:
         return "⚠️ Dados insuficientes para geração de sumário."
 
-    # 🧠 Fallback: adiciona últimos resumos se não tiver sido passado pelo agent
     if "historico_resumos" not in contexto_cliente:
         id_cliente = contexto_cliente.get("id_cliente", 1)
         contexto_cliente["historico_resumos"] = buscar_resumos_anteriores(id_cliente, limite=3)
 
-    # ✅ Agora incluindo a pergunta do usuário no prompt
     prompt = summary_prompt(insights, table_preview, contexto_cliente, pergunta_usuario, data_analise)
 
     import tiktoken
-
     def estimate_tokens(text: str, model: str = "gpt-4") -> int:
         try:
             enc = tiktoken.encoding_for_model(model)
@@ -46,7 +42,7 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict,
         return len(enc.encode(text))
 
     prompt_tokens_estimado = estimate_tokens(prompt, model=GPT_MODEL)
-    max_tokens_por_chamada = MAX_TOKENS_ALLOWED - prompt_tokens_estimado - 200  # 🛡️ 200 de folga
+    max_tokens_por_chamada = MAX_TOKENS_ALLOWED - prompt_tokens_estimado - 200
 
     if max_tokens_por_chamada <= 0:
         return "⚠️ O prompt ultrapassou o limite de tokens do modelo. Simplifique os dados ou resuma o contexto."
@@ -68,6 +64,43 @@ def generate_summary(insights: dict, table_preview: str, contexto_cliente: dict,
         return "❌ Falha ao conectar com a IA."
 
 
+def processar_pergunta_usuario(pergunta_usuario: str, contexto_cliente: dict, insights: dict, table_preview: str, data_analise: str, df=None) -> str:
+    """
+    Executa lógica inteligente para responder à pergunta com base em:
+    1. Memória histórica
+    2. Insights disponíveis
+    3. Análise do dataframe
+    4. Fallback com mensagem útil
+    """
+    from src.simulation.simulator import simular_impacto_ticket, simular_perda_clientes
+    from src.ai.prompt_templates import summary_prompt
+
+    if not pergunta_usuario.strip():
+        return "❓ Nenhuma pergunta foi enviada para a IA."
+
+    # 🧠 Verifica se a resposta já existe no histórico
+    historico = contexto_cliente.get("historico_resumos", [])
+    for resumo in historico:
+        if pergunta_usuario.lower() in resumo.lower():
+            return f"🧠 Resposta recuperada da memória:\n\n{resumo}"
+
+    # 🔍 Verifica se a pergunta tem resposta nos insights
+    if any(p in pergunta_usuario.lower() for p in ["correlação", "estatística", "tendência", "média", "moda"]):
+        return generate_summary(insights, table_preview, contexto_cliente, pergunta_usuario, data_analise)
+
+    # 🧪 Tentativa de responder com base em simulações
+    if "ticket" in pergunta_usuario.lower() and df is not None:
+        resultado = simular_impacto_ticket(df)
+        return f"📈 Simulação de aumento no ticket médio:\n\n{resultado}"
+
+    if "perda" in pergunta_usuario.lower() and df is not None:
+        resultado = simular_perda_clientes(df)
+        return f"📉 Simulação de perda de clientes:\n\n{resultado}"
+
+    # ❌ Fallback final
+    return "❌ Não foi possível responder com os dados disponíveis. Tente reformular sua pergunta ou adicione mais contexto."
+
+
 def inferir_mapeamento_colunas(nomes_colunas: list[str], alvos: list[str]) -> dict:
     """
     Usa IA generativa para mapear colunas do DataFrame para funções conhecidas.
@@ -75,7 +108,7 @@ def inferir_mapeamento_colunas(nomes_colunas: list[str], alvos: list[str]) -> di
     """
     system_msg = (
         "Você é um analisador de schema de dados. Sua função é analisar uma lista de nomes de colunas e "
-        "mapear para categorias padrão como: 'ticket_medio', 'quantidade', 'cliente_id', 'valor_total', 'produto'. "
+        "mapear para categorias padrão como: 'ticket_medio', 'quantidade', 'id_cliente', 'valor_total', 'produto'. "
         "Responda apenas com um dicionário JSON. Use heurísticas sem depender do nome exato."
     )
 
@@ -111,7 +144,7 @@ Retorne um dicionário onde a chave é o alvo e o valor é a coluna corresponden
     fallback_map = {
         "ticket_medio": ["ticket", "ticket_medio", "valor_medio"],
         "quantidade": ["qtde", "quantidade", "qtd", "qtd_vendida"],
-        "cliente_id": ["cod_cliente", "cliente", "id_cliente"],
+        "id_cliente": ["cod_cliente", "cliente", "id_cliente"],
         "valor_total": ["total", "total_vendas", "vendas", "valor_total"],
         "produto": ["produto", "nome_produto", "descricao_produto", "produto vendido"]
     }
@@ -129,4 +162,3 @@ Retorne um dicionário onde a chave é o alvo e o valor é a coluna corresponden
     print("🧩 Mapeamento final de colunas:", mapeado)
     print("📋 Colunas disponíveis:", nomes_colunas)
     return mapeado
-

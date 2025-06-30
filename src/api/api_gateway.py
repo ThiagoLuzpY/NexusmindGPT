@@ -7,7 +7,7 @@ app = Flask(__name__)
 @app.route('/executar', methods=['POST'])
 def executar_analise():
     data = request.json
-    cliente_id = data.get("cliente_id", 1)
+    id_cliente = data.get("id_cliente", 1)
 
     arquivos = [
         "C:/Users/thiago/Downloads/Base Marco 2025 completo.xlsx",
@@ -17,7 +17,7 @@ def executar_analise():
     ]
 
     try:
-        resultado = run_batch(arquivos, id_cliente=cliente_id)
+        resultado = run_batch(arquivos, id_cliente=id_cliente)
         return jsonify({"status": "ok", "resposta_final": resultado})
     except Exception as e:
         return jsonify({"status": "erro", "detalhes": str(e)}), 500

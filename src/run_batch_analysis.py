@@ -14,16 +14,16 @@ from sklearn.linear_model import LinearRegression
 # Adiciona a pasta src ao sys.path
 sys.path.append(str(Path(__file__).resolve().parent))
 
-from orchestration.multi_planilha_engine import cruzar_dataframes
-from agents.agent_loop import ciclo_agent_nexus
-from db.cliente_context import buscar_contexto_cliente
-from db.log_decisoes import registrar_decisao
-from core.insights import generate_insights_summary
-from etl.extractor import extract_data
-from etl.transformer import clean_data
-from memory.cache import cache
+from src.orchestration.multi_planilha_engine import cruzar_dataframes
+from src.agents.agent_loop import ciclo_agent_nexus
+from src.db.cliente_context import buscar_contexto_cliente
+from src.db.log_decisoes import registrar_decisao
+from src.core.insights import generate_insights_summary
+from src.etl.extractor import extract_data
+from src.etl.transformer import clean_data
+from src.memory.cache import cache
 from src.ai.generative_api import inferir_mapeamento_colunas
-from db.resultados_graficos import salvar_resultados_graficos
+from src.db.resultados_graficos import salvar_resultados_graficos
 
 # 🔐 Carrega variáveis de ambiente
 load_dotenv()
@@ -182,3 +182,8 @@ if __name__ == "__main__":
     ]
 
     run_batch(arquivos, id_cliente=1)
+
+
+print("\n🔎 Conteúdo final do cache:")
+for k, v in cache.items():
+    print(f"Cliente {k} → {list(v.keys())}")

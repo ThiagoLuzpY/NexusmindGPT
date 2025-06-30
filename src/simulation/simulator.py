@@ -44,9 +44,9 @@ def simular_perda_clientes(df: pd.DataFrame, percentual_perda: float = 0.1):
     """
     mapeamento = inferir_mapeamento_colunas(
         df.columns.tolist(),
-        ["cliente_id", "valor_total"]
+        ["_id_cliente", "valor_total"]
     )
-    col_cliente = mapeamento.get("cliente_id")
+    col_cliente = mapeamento.get("id_cliente")
     col_valor = mapeamento.get("valor_total")
 
     if not col_cliente or not col_valor:
@@ -72,9 +72,9 @@ def segmentar_clientes(df: pd.DataFrame, n_clusters: int = 3):
     """
     mapeamento = inferir_mapeamento_colunas(
         df.columns.tolist(),
-        ["cliente_id", "ticket_medio"]
+        ["id_cliente", "ticket_medio"]
     )
-    col_cliente = mapeamento.get("cliente_id")
+    col_cliente = mapeamento.get("id_cliente")
     col_ticket = mapeamento.get("ticket_medio")
 
     if not col_cliente or not col_ticket:

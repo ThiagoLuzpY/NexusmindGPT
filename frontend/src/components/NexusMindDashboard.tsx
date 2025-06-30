@@ -56,11 +56,11 @@ export default function NexusMindDashboard() {
 
       const response = await axios.post('http://localhost:5050/executar', {
         arquivos: arquivosSalvos,
-        cliente_id: 1,
+        id_cliente: 1,
         pergunta_usuario: ''
       })
 
-      const graficosResp = await axios.get('http://localhost:5050/graficos?cliente_id=1')
+      const graficosResp = await axios.get('http://localhost:5050/graficos?id_cliente=1')
       setGraficos(graficosResp.data)
 
       setChat(prev => [
@@ -89,7 +89,7 @@ export default function NexusMindDashboard() {
 
     try {
       const response = await axios.post('http://localhost:5050/perguntar', {
-        cliente_id: 1,
+        id_cliente: 1,
         pergunta_usuario: question
       })
 
