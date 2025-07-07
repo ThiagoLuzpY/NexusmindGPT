@@ -24,6 +24,7 @@ from src.etl.transformer import clean_data
 from src.memory.cache import cache
 from src.ai.generative_api import inferir_mapeamento_colunas
 from src.db.resultados_graficos import salvar_resultados_graficos
+from triggers.trigger_engine import detectar_gatilhos
 
 # 🔐 Carrega variáveis de ambiente
 load_dotenv()
@@ -63,6 +64,7 @@ def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str 
         id_cliente,
         pergunta_usuario
     )
+    gatilhos_detectados = detectar_gatilhos(df_integrado)
 
     registrar_decisao(id_cliente, str(insights), resposta_final)
 
@@ -170,7 +172,7 @@ def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str 
     )
 
     print("✅ Análise em lote concluída.")
-    return resposta_final
+    return resposta_final, gatilhos_detectados
 
 
 if __name__ == "__main__":

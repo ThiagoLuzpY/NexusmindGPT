@@ -44,7 +44,7 @@ export default function NexusMindDashboard() {
 
     setChat(prev => [
       ...prev,
-      { sender: 'ia', text: '📅 Arquivos enviados. Gerando overview inicial com IA...' }
+      { sender: 'ia', text: 'Arquivos enviados. Gerando overview inicial com IA...', options: [] }
     ])
 
     try {
@@ -65,12 +65,12 @@ export default function NexusMindDashboard() {
 
       setChat(prev => [
         ...prev,
-        { sender: 'ia', text: response.data.resposta }
+        { sender: 'ia', text: response.data.resposta, options: [] }
       ])
     } catch (error) {
       setChat(prev => [
         ...prev,
-        { sender: 'ia', text: '❌ Erro ao executar a análise.' }
+        { sender: 'ia', text: '❌ Erro ao executar a análise.', options: [] }
       ])
     }
 
@@ -83,8 +83,8 @@ export default function NexusMindDashboard() {
 
     setChat(prev => [
       ...prev,
-      { sender: 'user', text: question },
-      { sender: 'ia', text: '🧐 Consultando memória e contexto...' }
+      { sender: 'user', text: question, options: [] },
+      { sender: 'ia', text: '🧐 Consultando memória e contexto...', options: [] }
     ])
 
     try {
@@ -95,12 +95,12 @@ export default function NexusMindDashboard() {
 
       setChat(prev => [
         ...prev.slice(0, -1),
-        { sender: 'ia', text: response.data.resposta }
+        { sender: 'ia', text: response.data.resposta, options: [] }
       ])
     } catch (error) {
       setChat(prev => [
         ...prev.slice(0, -1),
-        { sender: 'ia', text: '❌ Erro de conexão com a IA.' }
+        { sender: 'ia', text: '❌ Erro de conexão com a IA.', options: [] }
       ])
     }
 

@@ -44,3 +44,5 @@ python-multipart>=0.0.9
 # 🧪 Testes e Utilitários
 # ===========================================
 pytest>=8.2.2
+chardet>=5.1.0
+

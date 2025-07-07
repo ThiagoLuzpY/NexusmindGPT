@@ -1,0 +1,44 @@
+services:
+  backend:
+    build:
+      context: ../
+      dockerfile: docker/Dockerfile
+    command: ["python", "-m", "src.api.flask_api_runner"]
+    container_name: nexusmind-backend
+    environment:
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "5050:5050"
+    restart: unless-stopped
+    networks:
+      - nexusnet
+    volumes:
+      - type: bind
+        source: ../
+        target: /app
+        bind:
+          create_host_path: true
+    working_dir: /app
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../frontend/Dockerfile
+    container_name: nexusmind-frontend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    networks:
+      - nexusnet
+    volumes:
+      - type: bind
+        source: ../frontend
+        target: /app
+        bind:
+          create_host_path: true
+    working_dir: /app
+    command: ["npm", "run", "dev"]
+
+networks:
+  nexusnet:
+    driver: bridge
