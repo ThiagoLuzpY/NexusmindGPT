@@ -177,10 +177,10 @@ def run_batch(file_paths: list[str], id_cliente: int = 1, pergunta_usuario: str 
 
 if __name__ == "__main__":
     arquivos = [
-        "C:/Users/thiago/Downloads/Base Marco 2025 completo.xlsx",
-        "C:/Users/thiago/Downloads/Base Abril 2025 completo.xlsx",
-        "C:/Users/thiago/Downloads/Base Maio 2025 completo.xlsx",
-        "C:/Users/thiago/Downloads/Base Junho 2025 parcial.xlsx"
+        "C:/Users/thiag/Downloads/Base Marco 2025 completo.xlsx",
+        "C:/Users/thiag/Downloads/Base Abril 2025 completo.xlsx",
+        "C:/Users/thiag/Downloads/Base Maio 2025 completo.xlsx",
+        "C:/Users/thiag/Downloads/Base Junho 2025 parcial.xlsx"
     ]
 
     run_batch(arquivos, id_cliente=1)
