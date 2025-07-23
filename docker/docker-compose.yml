@@ -30,14 +30,7 @@ services:
     restart: unless-stopped
     networks:
       - nexusnet
-    volumes:
-      - type: bind
-        source: ../frontend
-        target: /app
-        bind:
-          create_host_path: true
     working_dir: /app
-    command: ["npm", "run", "dev"]
 
 networks:
   nexusnet:

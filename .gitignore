@@ -3,7 +3,7 @@ venv/
 .env
 .env.*
 
-# Arquivos de IDE
+# IDEs
 .vscode/
 .idea/
 *.code-workspace
@@ -16,24 +16,44 @@ __pycache__/
 *.sqlite3
 *.db
 *.log
+*.pkl
+*.h5
+*.pt
+*.joblib
+*.onnx
 
 # Jupyter/Notebooks
 .ipynb_checkpoints/
+notebooks/
 
-# Arquivos de dados
+# Testes/Linters
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Dados
 data/
+uploads/
 reports/
 *.xlsx
 *.csv
 *.json
 *.xls
 
+# Build do Next.js (caso build ocorra na raiz por engano)
+.next/
+
+# node_modules global e frontend
+node_modules/
+frontend/node_modules/
+
 # PDF e documentos
 *.pdf
 
-# Gerado pela IA
+# Temporários e IA
 *.tmp
 *.bak
 
-node_modules/
-frontend/node_modules/
+# Docker (opcional, se não quiser versionar)
+docker/data/
+*.tar
